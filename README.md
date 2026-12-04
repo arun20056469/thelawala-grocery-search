@@ -470,6 +470,30 @@ python -m streamlit run app.py
 
 Open the local Streamlit URL shown in the terminal.
 
+### Try the recorded browser demo
+
+The Playwright walkthrough covers 10 scenarios: generic search, hard budgets,
+local-language aliases, brand and typo matching, pack sizes, and unsupported or
+invalid products. It checks the visible first result and verifies every displayed
+price stays within its requested budget.
+
+```bash
+python -m pip install -r requirements-demo.txt
+python -m playwright install chromium
+python -m streamlit run app.py
+# In a second terminal:
+python demo/record_demo.py
+```
+
+The checked demo recording is at [`demo/video/thelawala-search-demo.webm`](demo/video/thelawala-search-demo.webm).
+
+### Free deployment
+
+This Streamlit app can be deployed on [Streamlit Community Cloud](https://share.streamlit.io/)
+from the public GitHub repository: create an app, select `app.py` on the `master`
+branch, and deploy. The app uses the included catalogue CSV files and requires
+no API secrets. Community Cloud may ask you to sign in and authorize GitHub.
+
 > **Windows note:** if `streamlit run app.py` says the command is not recognised, Streamlit is installed for Python but its `Scripts` folder is not on PATH. `python -m streamlit run app.py` avoids that problem. To use the short command, add `%APPDATA%\Python\Python314\Scripts` to PATH.
 
 Example queries:

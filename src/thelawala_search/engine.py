@@ -16,6 +16,26 @@ from .query_parser import ParsedQuery, QueryParser
 class ThelawalaSearchEngine:
     """Local hybrid grocery search: BM25 + query parsing + fuzzy/log signals."""
 
+    # Colour/flavour/form words that usually identify a genuinely different
+    # product. If the customer asks for one and no candidate carries it, the
+    # catalogue does not sell that variant; returning a plain product would be
+    # misleading. "rice" should not become "brown rice" just because both are rice.
+    VARIANT_WORDS = {
+        "brown", "orange", "apple", "idli", "strawberry", "blueberry",
+        "pineapple", "pomegranate", "grape", "lemon", "guava", "mango",
+        "chocolate", "vanilla", "badam", "butterscotch", "diet",
+        "crunchy", "creamy", "instant", "filter", "double", "toned",
+        "full", "salted", "unsalted", "sweet", "plain", "classic",
+    }
+
+    # Broad category searches are allowed to match on category alone. These
+    # phrases are chosen so they cannot collide with a real product word
+    # ("rice", "dal", "oil" are deliberately absent).
+    CATEGORY_QUERY_PHRASES = {
+        "snacks", "beverages", "frozen", "household", "personal care",
+        "baby care", "fruits", "vegetables", "bakery", "dairy",
+    }
+
     def __init__(
         self,
         catalog_path: str | Path = "data/catalog.csv",
@@ -168,6 +188,11 @@ class ThelawalaSearchEngine:
             if not (parsed.explicit_brand and token in parsed.explicit_brand.split())
         ]
         query_token_set = set(parsed.tokens)
+        # Broad category search ("snacks", "beverages", "frozen") is a valid
+        # customer intent, but category text must not rescue normal product
+        # queries ("rice" must not return salt). Only an exact broad-category
+        # phrase gets this path.
+        category_query = " ".join(non_brand_tokens) in self.CATEGORY_QUERY_PHRASES
         # Modifiers that usually mean a genuinely different product from the
         # base ingredient. "powder" and "oil" are deliberately excluded because
         # for spices and oilseeds they are the normal product form.
@@ -195,6 +220,11 @@ class ThelawalaSearchEngine:
                 continue
 
             base = float(scores[index])
+            if category_query:
+                # Category membership is the relevance signal; do not let a
+                # brand that happens to contain the category word ("Godavari
+                # Dairy") dominate a broad "dairy" search.
+                base = 1.0
             fuzzy_bonus = 0.0
             # Fuzzy is a fallback: only run it when exact matching found nothing.
             # Running it on every product for every query is the main cost at 20k.
@@ -211,7 +241,13 @@ class ThelawalaSearchEngine:
             # never be the only reason a product is returned. Otherwise every
             # product in "Atta, Rice & Dal" matches "rice" (even salt).
             searchable_all = searchable_primary | set(category.split())
-            if non_brand_tokens:
+            if category_query:
+                category_tokens = set(category.split())
+                if not all(token in category_tokens for token in non_brand_tokens):
+                    continue
+                primary_hits = hits = len(non_brand_tokens)
+                coverage = 1.0
+            elif non_brand_tokens:
                 primary_hits = sum(token in searchable_primary for token in non_brand_tokens)
                 hits = sum(token in searchable_all for token in non_brand_tokens)
                 if primary_hits == 0 and not recovered and fuzzy_bonus == 0:
@@ -219,6 +255,14 @@ class ThelawalaSearchEngine:
                 # The head word is usually the product type. Requiring it in
                 # name/brand/description stops "red lentils" matching chilli.
                 if head_token and head_token not in searchable_primary and not recovered and fuzzy_bonus == 0:
+                    continue
+                # If the customer asked for a colour/flavour/form variant that
+                # no candidate has, do not substitute a different variant.
+                missing_variant = [
+                    token for token in non_brand_tokens
+                    if token in self.VARIANT_WORDS and token not in searchable_primary
+                ]
+                if missing_variant and not recovered and fuzzy_bonus == 0:
                     continue
                 coverage = hits / len(non_brand_tokens)
             else:
@@ -229,6 +273,19 @@ class ThelawalaSearchEngine:
             # filter is skipped so those searches still work.
             if "oil" in non_brand_tokens and not (query_token_set & {"hair", "face", "skin", "body", "massage"}):
                 if category != "oils & ghee":
+                    continue
+
+            # Generic "cream" means dairy/culinary cream, not shaving cream.
+            # "fresh cream" is a specific product the catalogue does not sell,
+            # so an ice cream or full-cream-milk substitute would be wrong.
+            if "cream" in non_brand_tokens and "shaving" not in query_token_set:
+                if category == "personal care":
+                    continue
+                if "fresh" in non_brand_tokens and "fresh cream" not in name:
+                    continue
+                if not any(token.startswith("biscu") for token in query_token_set) and (
+                    "biscuit" in name or "biscuits" in name
+                ):
                     continue
 
             score = base + fuzzy_bonus + (1.5 if recovered else 0.0)

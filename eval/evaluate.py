@@ -37,6 +37,17 @@ def recall_at_k(relevant: list[bool], total_relevant: int, k: int = K) -> float:
     return sum(relevant[:k]) / total_relevant
 
 
+def reciprocal_rank(relevant: list[bool], k: int = K) -> float:
+    for index, flag in enumerate(relevant[:k]):
+        if flag:
+            return 1.0 / (index + 1)
+    return 0.0
+
+
+def success_at_k(relevant: list[bool], k: int) -> float:
+    return 1.0 if any(relevant[:k]) else 0.0
+
+
 def dcg(gains: list[float]) -> float:
     return sum(gain / math.log2(index + 2) for index, gain in enumerate(gains))
 
@@ -72,6 +83,9 @@ def evaluate(engine: ThelawalaSearchEngine, queries_path: Path) -> dict:
             "precision": precision_at_k(flags),
             "recall": recall_at_k(flags, total_relevant),
             "ndcg": ndcg_at_k(flags, total_relevant),
+            "rr": reciprocal_rank(flags),
+            "success@1": success_at_k(flags, 1),
+            "success@5": success_at_k(flags, 5),
             "price_ok": all(
                 (engine.parser.parse(query).max_price is None or item["price"] <= engine.parser.parse(query).max_price)
                 for item in results
@@ -85,6 +99,9 @@ def evaluate(engine: ThelawalaSearchEngine, queries_path: Path) -> dict:
         "precision@10": round(details["precision"].mean(), 3),
         "recall@10": round(details["recall"].mean(), 3),
         "ndcg@10": round(details["ndcg"].mean(), 3),
+        "mrr@10": round(details["rr"].mean(), 3),
+        "success@1": round(details["success@1"].mean(), 3),
+        "success@5": round(details["success@5"].mean(), 3),
         "zero_result_rate": round((details["returned"] == 0).mean(), 3),
         "price_constraints_ok": bool(details["price_ok"].all()),
         "stock_labels_ok": bool(details["stock_label_ok"].all()),

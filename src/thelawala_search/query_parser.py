@@ -59,6 +59,22 @@ SYNONYM_MAP = {
     "shving foam": "shaving foam", "mik": "milk", "paci mirchi": "green chilli",
     "mirchhi": "chilli", "manges": "mango", "kodi gudu": "eggs", "koddi guddu": "eggs",
     "egg": "eggs",
+    # Dals / pulses: English and regional names for the same product.
+    "green gram": "moong dal", "green grams": "moong dal", "green gram dal": "moong dal",
+    "black gram": "urad dal", "black grams": "urad dal", "black gram dal": "urad dal",
+    "pigeon pea": "toor dal", "pigeon peas": "toor dal", "pigeon pea dal": "toor dal",
+    "bengal gram": "chana dal", "bengal grams": "chana dal",
+    "split chickpea": "chana dal", "split chickpeas": "chana dal",
+    # Water / soft drinks: catalogue sells these under different words.
+    "water bottle": "drinking water", "mineral water": "drinking water",
+    "packaged water": "drinking water", "bottled water": "drinking water",
+    "soft drink": "cola", "soft drinks": "cola", "cold drink": "cola", "cold drinks": "cola",
+    # Generic fresh dairy phrases: the adjective is redundant for search.
+    "fresh milk": "milk", "fresh curd": "curd", "fresh paneer": "paneer",
+    "fresh butter": "butter", "fresh ghee": "ghee",
+    # Common colour-qualified names for products the catalogue sells generically.
+    "white rice": "rice", "white sugar": "sugar", "white flour": "maida",
+    "black tea": "tea", "yellow dal": "moong dal", "red dal": "masoor dal",
 }
 
 BRAND_ALIASES = {

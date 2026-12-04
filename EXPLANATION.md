@@ -254,8 +254,10 @@ The app is built with **Streamlit**. It has:
 Run it with:
 
 ```bash
-streamlit run app.py
+python -m streamlit run app.py
 ```
+
+If PowerShell says `streamlit` is not recognised, the command above still works because it runs Streamlit through Python directly.
 
 ---
 

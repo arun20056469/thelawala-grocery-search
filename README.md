@@ -465,10 +465,12 @@ The Streamlit application provides a simple interface for customers to search th
 ### Running the application
 
 ```bash
-streamlit run app.py
+python -m streamlit run app.py
 ```
 
 Open the local Streamlit URL shown in the terminal.
+
+> **Windows note:** if `streamlit run app.py` says the command is not recognised, Streamlit is installed for Python but its `Scripts` folder is not on PATH. `python -m streamlit run app.py` avoids that problem. To use the short command, add `%APPDATA%\Python\Python314\Scripts` to PATH.
 
 Example queries:
 
@@ -565,8 +567,10 @@ pip install -r requirements.txt
 ### Run the application
 
 ```bash
-streamlit run app.py
+python -m streamlit run app.py
 ```
+
+If PowerShell says `streamlit` is not recognised, use the command above. It calls Streamlit through the same Python interpreter and does not require the `Scripts` folder to be on PATH.
 
 ### Run automated tests
 

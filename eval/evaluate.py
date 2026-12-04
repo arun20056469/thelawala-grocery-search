@@ -1,0 +1,145 @@
+"""Search quality evaluation.
+
+This is a small, honest evaluation harness. Relevance labels are
+term-based: a product is treated as relevant when its name contains the
+expected product term from eval/queries.csv. This is not a full human
+relevance judgement, but it catches the main query types and regressions.
+
+Run from the repository root:
+    python eval/evaluate.py
+"""
+from __future__ import annotations
+
+import json
+import math
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from src.thelawala_search.engine import ThelawalaSearchEngine  # noqa: E402
+from src.thelawala_search.log_signals import normalize_query_key  # noqa: E402
+
+K = 10
+
+
+def precision_at_k(relevant: list[bool], k: int = K) -> float:
+    top = relevant[:k]
+    return sum(top) / len(top) if top else 0.0
+
+
+def recall_at_k(relevant: list[bool], total_relevant: int, k: int = K) -> float:
+    if total_relevant <= 0:
+        return 0.0
+    return sum(relevant[:k]) / total_relevant
+
+
+def dcg(gains: list[float]) -> float:
+    return sum(gain / math.log2(index + 2) for index, gain in enumerate(gains))
+
+
+def ndcg_at_k(relevant: list[bool], total_relevant: int, k: int = K) -> float:
+    if total_relevant <= 0:
+        return 0.0
+    gains = [1.0 if flag else 0.0 for flag in relevant[:k]]
+    ideal = [1.0] * min(total_relevant, k)
+    ideal_dcg = dcg(ideal)
+    return dcg(gains) / ideal_dcg if ideal_dcg else 0.0
+
+
+def evaluate(engine: ThelawalaSearchEngine, queries_path: Path) -> dict:
+    frame = pd.read_csv(queries_path, dtype=str).fillna("")
+    rows = []
+    for _, row in frame.iterrows():
+        query = row["query"]
+        expected = row["relevant_name_terms"].strip().lower()
+        results = engine.search_with_details(query, limit=K)
+        if expected:
+            flags = [expected in item["name"].lower() for item in results]
+            total_relevant = len(
+                engine.df[engine.df["clean_name"].str.contains(expected, regex=False)]
+            )
+        else:
+            flags = [False for _ in results]
+            total_relevant = 0
+        rows.append({
+            "query": query,
+            "expected": expected,
+            "returned": len(results),
+            "precision": precision_at_k(flags),
+            "recall": recall_at_k(flags, total_relevant),
+            "ndcg": ndcg_at_k(flags, total_relevant),
+            "price_ok": all(
+                (engine.parser.parse(query).max_price is None or item["price"] <= engine.parser.parse(query).max_price)
+                for item in results
+            ),
+            "stock_label_ok": all(isinstance(item["in_stock"], bool) for item in results),
+            "sku_valid": all(item["sku_id"] in set(engine.df["sku_id"]) for item in results),
+        })
+    details = pd.DataFrame(rows)
+    summary = {
+        "queries": len(details),
+        "precision@10": round(details["precision"].mean(), 3),
+        "recall@10": round(details["recall"].mean(), 3),
+        "ndcg@10": round(details["ndcg"].mean(), 3),
+        "zero_result_rate": round((details["returned"] == 0).mean(), 3),
+        "price_constraints_ok": bool(details["price_ok"].all()),
+        "stock_labels_ok": bool(details["stock_label_ok"].all()),
+        "sku_validity_ok": bool(details["sku_valid"].all()),
+    }
+    return {"summary": summary, "details": details}
+
+
+def historic_zero_result_recovery(engine: ThelawalaSearchEngine, log_path: Path) -> dict:
+    """Replay old zero-result queries. Some are genuinely not sold."""
+    zero_queries: dict[str, int] = {}
+    if log_path.exists():
+        with log_path.open("r", encoding="utf-8") as handle:
+            for line in handle:
+                if not line.strip():
+                    continue
+                try:
+                    record = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if int(record.get("results_count") or 0) != 0:
+                    continue
+                query = normalize_query_key(record.get("query", ""))
+                if query:
+                    zero_queries[query] = zero_queries.get(query, 0) + 1
+    recovered = sum(1 for query in zero_queries if engine.search(query, limit=1))
+    return {
+        "distinct_zero_result_queries": len(zero_queries),
+        "recovered_now": recovered,
+        "recovery_rate": round(recovered / len(zero_queries), 3) if zero_queries else 0.0,
+    }
+
+
+def main() -> None:
+    engine = ThelawalaSearchEngine(
+        catalog_path=ROOT / "data" / "catalog.csv",
+        inventory_path=ROOT / "data" / "inventory.csv",
+        log_path=ROOT / "data" / "search_log.jsonl",
+    )
+    report = evaluate(engine, ROOT / "eval" / "queries.csv")
+    historic = historic_zero_result_recovery(engine, ROOT / "data" / "search_log.jsonl")
+
+    print("Evaluation summary")
+    print("------------------")
+    for key, value in report["summary"].items():
+        print(f"{key}: {value}")
+    print("\nHistoric zero-result recovery")
+    print("-----------------------------")
+    for key, value in historic.items():
+        print(f"{key}: {value}")
+
+    details_path = ROOT / "eval" / "results_detail.csv"
+    report["details"].to_csv(details_path, index=False)
+    print(f"\nPer-query details written to {details_path}")
+
+
+if __name__ == "__main__":
+    main()

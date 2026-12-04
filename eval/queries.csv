@@ -1,0 +1,23 @@
+query,relevant_name_terms,note
+milk,milk,generic product search
+rice,rice,generic product search
+shampoo,shampoo,generic product search
+paalu,milk,Telugu alias
+kandi pappu,toor dal,Telugu alias
+munagakaya,drumstick,Telugu alias
+panner,paneer,typo
+MILK CHOCOLAATE,chocolate,typo
+godavari milk,godavari,brand + product
+deccan gold oil,deccan gold,brand + product
+oil under 200,oil,budget
+ghee under 500,ghee,budget
+atta 5kg,atta,pack size
+milk 1 litre,milk,pack size
+cheap rice,rice,cheapest first
+cheapest milk,milk,cheapest first
+eggplant,brinjal,English synonym
+red lentils,masoor dal,English synonym
+fish,,not sold
+phone recharge,,not sold
+xyz123random,,nonsense
+,,empty query

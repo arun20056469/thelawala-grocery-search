@@ -436,6 +436,7 @@ A single generic word can match too much. Every product in the category `Atta, R
 - Category text is **not** enough on its own. A product must match the query in its **name, brand or description**.
 - The **head word** of the query must match the product. For `red lentils`, `lentils` maps to `dal` and must appear in the product name; `red` alone is not enough.
 - A small set of derived-product words (`flour`, `bran`, `water`, `chips`, `sauce`, etc.) is penalised when the customer did not ask for it. This stops `rice` returning `rice flour`.
+- A generic `oil` query returns **cooking oil** (`Oils & Ghee`), not hair oil or an “oil control” face wash. Saying `hair`, `face`, `skin`, `body` or `massage` disables this filter, so `hair oil` still works.
 - `cheap` / `cheapest` sorts relevant matches by **pack price**, as the assignment states.
 - Each base product name is capped at 2 results so near-duplicates cannot fill the top 10.
 
@@ -595,7 +596,7 @@ python bench/scale_test.py --rows 20000 --queries 100
 
 ## 10. Testing Strategy
 
-`tests/test_search.py` contains **25 passing tests** covering:
+`tests/test_search.py` contains **26 passing tests** covering:
 
 | Test category | Example |
 |---|---|
@@ -611,6 +612,7 @@ python bench/scale_test.py --rows 20000 --queries 100
 | Discontinued / unknown inventory | Returned SKUs are known and active |
 | Data care | metro_feed paise, fruit/veg 100× price errors |
 | Relevance guards | cheap rice returns rice, red lentils returns masoor dal, eggplant returns brinjal |
+| Generic oil | lowest price oil returns cooking oil, not hair oil; hair oil still works |
 | Batch processing | Blank lines, order, JSONL validity, 10-result cap |
 
 ### Search quality evaluation
@@ -621,16 +623,16 @@ A successful application run does not prove that results are relevant. I built a
 python eval/evaluate.py
 ```
 
-`eval/queries.csv` contains 22 hand-written queries covering the assignment's query types. Relevance is **term-based**: a product is relevant when its name contains the expected product term. This is not a full human relevance judgement, but it catches regressions and gives a repeatable number.
+`eval/queries.csv` contains **57 hand-written queries** covering the assignment's query types. Relevance is **term-based**: a product is relevant when its name contains the expected product term. This is not a full human relevance judgement, but it catches regressions and gives a repeatable number.
 
 Current results:
 
 | Metric | Result |
 |---|---|
-| Precision@10 | **0.764** |
-| Recall@10 | **0.351** |
-| NDCG@10 | **0.775** |
-| Zero-result rate on the evaluation set | 0.182 (only the deliberately unsold queries) |
+| Precision@10 | **0.814** |
+| Recall@10 | **0.456** |
+| NDCG@10 | **0.835** |
+| Zero-result rate on the evaluation set | 0.105 (only the deliberately unsold/invalid queries) |
 | Price constraints respected | Yes |
 | Stock labels valid | Yes |
 | SKU validity | Yes |
@@ -670,9 +672,9 @@ Measured on this machine (Python 3.14, Windows):
 |---|---|
 | Rows | 20,000 |
 | Index build time | **~4.0 s** |
-| Search p50 | **~38.6 ms** |
-| Search p95 | **~50.4 ms** |
-| Search max | **~70.8 ms** |
+| Search p50 | **~41.0 ms** |
+| Search p95 | **~54.1 ms** |
+| Search max | **~92.4 ms** |
 
 The first implementation took ~640 ms per query because it ran fuzzy matching on every product. The final version is roughly **16× faster** and stays under 100 ms at 20,000 products. Index build is a one-time cost; searches reuse it.
 

@@ -235,6 +235,8 @@ We fixed it in three ways:
 
 Now `cheap rice` returns rice, cheapest first. `red lentils` returns masoor dal. `eggplant` returns brinjal.
 
+The same idea applies to oil. A generic `oil` search means cooking oil, so hair oil and “oil control” face wash are filtered out. If the customer says `hair oil` or `face wash`, the filter turns off and those products appear.
+
 ---
 
 ## 9. The app
@@ -285,7 +287,7 @@ Rules:
 
 ## 11. Tests
 
-The project has **25 automated tests**. They check:
+The project has **26 automated tests**. They check:
 
 - Empty queries return an empty list.
 - At most 10 results.
@@ -297,6 +299,7 @@ The project has **25 automated tests**. They check:
 - `cheap rice` returns rice, not salt.
 - `red lentils` returns masoor dal.
 - `eggplant` returns brinjal.
+- `lowest price oil` returns cooking oil, not hair oil.
 - In-stock products come before out-of-stock products.
 - Discontinued and unknown-stock products are never returned.
 - Price-unit fixes are correct.
@@ -308,7 +311,7 @@ Run them with:
 python -m pytest tests/ -q
 ```
 
-All 25 pass.
+All 26 pass.
 
 ---
 
@@ -316,7 +319,7 @@ All 25 pass.
 
 It is not enough to say "the app runs". We need numbers.
 
-The evaluation set has 22 hand-written queries covering every query type. For each query we know what product word should appear in the results.
+The evaluation set has **57 hand-written queries** covering every query type. For each query we know what product word should appear in the results.
 
 ### What the metrics mean
 
@@ -328,9 +331,9 @@ The evaluation set has 22 hand-written queries covering every query type. For ea
 
 | Metric | Result |
 |---|---|
-| Precision@10 | **0.764** |
-| Recall@10 | **0.351** |
-| NDCG@10 | **0.775** |
+| Precision@10 | **0.814** |
+| Recall@10 | **0.456** |
+| NDCG@10 | **0.835** |
 | Price constraints respected | Yes |
 | Stock labels valid | Yes |
 | SKU validity | Yes |
@@ -356,9 +359,9 @@ The catalogue will grow from about 1,100 to 20,000 products. We tested that.
 |---|---|
 | Products | 20,000 |
 | Index build time | ~4.0 seconds |
-| Median search time | ~38.6 ms |
-| 95th percentile search time | ~50.4 ms |
-| Slowest search | ~70.8 ms |
+| Median search time | ~41.0 ms |
+| 95th percentile search time | ~54.1 ms |
+| Slowest search | ~92.4 ms |
 
 The first version took about **640 ms per search** because it tried fuzzy matching on every product. We changed fuzzy matching to a fallback, precomputed product tokens, and stopped iterating through pandas rows on every query. The final version is about **16× faster** and stays under 100 ms.
 

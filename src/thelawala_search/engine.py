@@ -224,6 +224,13 @@ class ThelawalaSearchEngine:
             else:
                 primary_hits, hits, coverage = len(parsed.tokens), len(parsed.tokens), 1.0
 
+            # A generic "oil" search means cooking oil, not hair oil or an
+            # "oil control" face wash. If the customer says hair/face/skin, the
+            # filter is skipped so those searches still work.
+            if "oil" in non_brand_tokens and not (query_token_set & {"hair", "face", "skin", "body", "massage"}):
+                if category != "oils & ghee":
+                    continue
+
             score = base + fuzzy_bonus + (1.5 if recovered else 0.0)
             if non_brand_tokens:
                 score *= 0.65 + 0.55 * coverage

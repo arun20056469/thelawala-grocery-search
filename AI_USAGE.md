@@ -36,7 +36,7 @@ AI tools were used as development assistants. They helped with requirement analy
 ### Evaluation and performance
 - Built `eval/queries.csv` and `eval/evaluate.py` for Precision@10, Recall@10 and NDCG@10.
 - Replayed 600 distinct previously-zero-result log queries.
-- Built `bench/scale_test.py` and measured ~38.6 ms p50 / ~50.4 ms p95 at 20,000 products.
+- Built `bench/scale_test.py` and measured ~41.0 ms p50 / ~54.1 ms p95 at 20,000 products.
 
 ### Documentation
 - Updated `README.md` so its numbers match the code.
@@ -56,7 +56,7 @@ AI tools were used as development assistants. They helped with requirement analy
 
 AI suggestions were treated as proposals, not automatically accepted. Every change was checked by:
 
-- Running `python -m pytest tests/ -q` - **25 tests pass**.
+- Running `python -m pytest tests/ -q` - **26 tests pass**.
 - Running the example queries and inspecting the returned product names and prices.
 - Running the batch script and reading the JSONL output.
 - Running `python eval/evaluate.py` and checking the reported numbers.

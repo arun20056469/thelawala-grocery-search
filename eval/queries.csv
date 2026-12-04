@@ -1,23 +1,58 @@
 query,relevant_name_terms,note
-milk,milk,generic product search
-rice,rice,generic product search
-shampoo,shampoo,generic product search
+milk,milk,plain product
+rice,rice,plain product
+atta,atta,plain product
+oil,oil,plain product
+ghee,ghee,plain product
+soap,soap,plain product
+shampoo,shampoo,plain product
+biscuits,biscuit,plain product
+tea,tea,plain product
+salt,salt,plain product
 paalu,milk,Telugu alias
+doodh,milk,Hindi alias
+दूध,milk,Devanagari alias
 kandi pappu,toor dal,Telugu alias
 munagakaya,drumstick,Telugu alias
+perugu,curd,Telugu alias
+neyyi,ghee,Telugu alias
+pesara pappu,moong dal,Telugu alias
+senaga pappu,chana dal,Telugu alias
+biyyam pindi,rice flour,Telugu alias
+ullipaya,onion,Telugu alias
+vankaya,brinjal,Telugu alias
+kothimeera,coriander,Telugu alias
+gede paalu,buffalo milk,Telugu alias
 panner,paneer,typo
 MILK CHOCOLAATE,chocolate,typo
-godavari milk,godavari,brand + product
-deccan gold oil,deccan gold,brand + product
+choclate,chocolate,typo
+turmaric,turmeric,typo
+drumsticck,drumstick,typo
+godavari milk,godavari,brand
+deccan gold oil,deccan gold,brand
+ammas kitchen pickle,ammas kitchen,brand
+thela select milk,thela select,brand
+herbaleaf soap,herbaleaf,brand
 oil under 200,oil,budget
 ghee under 500,ghee,budget
+atta under 300,atta,budget
+chips under 50,chips,budget
 atta 5kg,atta,pack size
 milk 1 litre,milk,pack size
+soap pack of 4,soap,pack size
+ghee 500ml,ghee,pack size
 cheap rice,rice,cheapest first
 cheapest milk,milk,cheapest first
+lowest price oil,oil,cheapest first
 eggplant,brinjal,English synonym
 red lentils,masoor dal,English synonym
+sooji,rava,English synonym
+all purpose flour,maida,English synonym
+sarson oil,mustard oil,English synonym
+low fat milk,toned milk,English synonym
 fish,,not sold
 phone recharge,,not sold
+cake,,not sold
+medicine,,not sold
 xyz123random,,nonsense
 ,,empty query

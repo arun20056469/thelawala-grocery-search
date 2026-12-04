@@ -153,6 +153,15 @@ def test_singular_egg_and_pack_size(engine):
     assert any("4" in item["size"] for item in results[:3])
 
 
+def test_generic_oil_returns_cooking_oil_not_hair_oil(engine):
+    results = engine.search_with_details("lowest price oil", limit=10)
+    assert results
+    assert all(item["category"].lower() == "oils & ghee" for item in results)
+    hair = engine.search_with_details("hair oil", limit=5)
+    assert hair
+    assert any("hair" in item["name"].lower() for item in hair)
+
+
 def test_data_care_price_normalization():
     import pandas as pd
     from src.thelawala_search.data_loader import normalize_price_rupees

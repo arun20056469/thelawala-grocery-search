@@ -76,6 +76,18 @@ class ThelawalaSearchEngine:
             primary = set((name + " " + brand + " " + description).split())
             self._rows.append(row + (primary, set(name.split())))
 
+        # A single produce name (onion, apple, ginger, etc.) should resolve to
+        # the produce item when the same word also appears in a snack or sauce
+        # name. This uses the catalogue's existing category assignments.
+        produce_rows = self.df[self.df["clean_category"].eq("fruits & vegetables")]
+        produce_token_counts: Counter[str] = Counter()
+        for name in produce_rows["clean_name"].tolist():
+            produce_token_counts.update(set(name.split()))
+        self._produce_query_tokens = {
+            token for token, count in produce_token_counts.items()
+            if count >= 2 and token not in {"fresh", "local", "farm", "thela"}
+        }
+
     def _build_bm25_index(self, k1: float = 1.5, b: float = 0.75) -> None:
         self.k1, self.b = k1, b
         self.n_docs = len(self.df)
@@ -193,6 +205,10 @@ class ThelawalaSearchEngine:
         # queries ("rice" must not return salt). Only an exact broad-category
         # phrase gets this path.
         category_query = " ".join(non_brand_tokens) in self.CATEGORY_QUERY_PHRASES
+        produce_query = (
+            len(non_brand_tokens) == 1
+            and non_brand_tokens[0] in self._produce_query_tokens
+        )
         # Modifiers that usually mean a genuinely different product from the
         # base ingredient. "powder" and "oil" are deliberately excluded because
         # for spices and oilseeds they are the normal product form.
@@ -211,6 +227,9 @@ class ThelawalaSearchEngine:
         ) in enumerate(self._rows):
             # Unknown inventory is excluded: availability cannot be assumed.
             if not inventory_known:
+                continue
+
+            if produce_query and category != "fruits & vegetables":
                 continue
 
             price = float(effective_price)

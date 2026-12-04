@@ -25,6 +25,10 @@ SCENARIOS = [
     ("panner", "PANEER"),
     ("apple under 250", "Apple"),
     ("atta 5kg", "Atta"),
+    ("onion", "Onion"),
+    ("ullipaya", "Onion"),
+    ("lowest price oil", "OIL"),
+    ("tomatos", "Tomato"),
     ("fish", "No matching deliverable products"),
     ("xyz123random", "No matching deliverable products"),
 ]

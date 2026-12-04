@@ -1,0 +1,8 @@
+query,empty_ok,first_result_ok,category_ok,price_order_ok,max_price_ok,passed
+onion,True,True,True,True,True,True
+ullipaya,True,True,True,True,True,True
+lowest price oil,True,True,True,True,True,True
+red lentils,True,True,True,True,True,True
+tomatos,True,True,True,True,True,True
+oil under 200,True,True,True,True,True,True
+xyz123random,True,True,True,True,True,True

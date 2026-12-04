@@ -1,0 +1,8 @@
+query,expected_first_terms,expected_category,price_ascending,expected_empty,max_price
+onion,onion,Fruits & Vegetables,false,false,
+ullipaya,onion,Fruits & Vegetables,false,false,
+lowest price oil,oil,Oils & Ghee,true,false,
+red lentils,masoor,,false,false,
+tomatos,tomato,,false,false,
+oil under 200,oil,Oils & Ghee,false,false,200
+xyz123random,,,,true,

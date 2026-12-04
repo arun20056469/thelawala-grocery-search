@@ -162,6 +162,24 @@ def test_generic_oil_returns_cooking_oil_not_hair_oil(engine):
     assert any("hair" in item["name"].lower() for item in hair)
 
 
+def test_single_produce_search_does_not_return_flavoured_snacks(engine):
+    for query in ("onion", "ullipaya"):
+        results = engine.search_with_details(query, limit=10)
+        assert results
+        assert all(item["category"] == "Fruits & Vegetables" for item in results)
+        assert all("onion" in item["name"].lower() for item in results)
+
+
+def test_price_intent_is_not_fuzzy_corrected_to_another_product(engine):
+    parsed = engine.parser.parse("lowest price oil")
+    assert parsed.expanded_query == "oil"
+    assert parsed.sort_by_price_asc
+    results = engine.search_with_details("lowest price oil", limit=10)
+    assert results
+    assert all(item["category"] == "Oils & Ghee" for item in results)
+    assert [item["price"] for item in results] == sorted(item["price"] for item in results)
+
+
 def test_data_care_price_normalization():
     import pandas as pd
     from src.thelawala_search.data_loader import normalize_price_rupees

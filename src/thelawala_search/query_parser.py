@@ -90,7 +90,9 @@ BRAND_ALIASES = {
     "malabar": "malabar leaf",
 }
 
-CHEAP_TOKENS = {"cheap", "cheapest", "lowest", "budget", "affordable"}
+# Price-related terms act as sorting intent. Keeping "price" here also avoids
+# fuzzy-correcting it to unrelated catalogue words such as "ice".
+CHEAP_TOKENS = {"cheap", "cheapest", "lowest", "budget", "affordable", "price"}
 
 
 @dataclass

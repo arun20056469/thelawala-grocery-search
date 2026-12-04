@@ -110,6 +110,43 @@ def evaluate(engine: ThelawalaSearchEngine, queries_path: Path) -> dict:
     return {"summary": summary, "details": details}
 
 
+def evaluate_behavior_cases(engine: ThelawalaSearchEngine, cases_path: Path) -> dict:
+    """Check manually reviewed intent rules that word-overlap labels miss."""
+    frame = pd.read_csv(cases_path, dtype=str).fillna("")
+    rows = []
+    for _, case in frame.iterrows():
+        query = case["query"]
+        results = engine.search_with_details(query, limit=K)
+        expected_terms = case["expected_first_terms"].strip().lower()
+        expected_category = case["expected_category"].strip().lower()
+        expected_empty = case["expected_empty"].strip().lower() == "true"
+        max_price = case["max_price"].strip()
+        checks = {
+            "empty_ok": (not results) if expected_empty else True,
+            "first_result_ok": (
+                bool(results) and all(term in results[0]["name"].lower()
+                                      for term in expected_terms.split("|"))
+            ) if expected_terms else (bool(results) if not expected_empty else True),
+            "category_ok": all(
+                item["category"].lower() == expected_category for item in results
+            ) if expected_category else True,
+            "price_order_ok": (
+                [item["price"] for item in results]
+                == sorted(item["price"] for item in results)
+            ) if case["price_ascending"].strip().lower() == "true" else True,
+            "max_price_ok": all(item["price"] <= float(max_price) for item in results)
+            if max_price else True,
+        }
+        rows.append({"query": query, **checks, "passed": all(checks.values())})
+    details = pd.DataFrame(rows)
+    return {
+        "cases": len(details),
+        "pass_rate": round(float(details["passed"].mean()), 3) if len(details) else 0.0,
+        "all_passed": bool(details["passed"].all()),
+        "details": details,
+    }
+
+
 def historic_zero_result_recovery(engine: ThelawalaSearchEngine, log_path: Path) -> dict:
     """Replay old zero-result queries. Some are genuinely not sold."""
     zero_queries: dict[str, int] = {}
@@ -142,12 +179,18 @@ def main() -> None:
         log_path=ROOT / "data" / "search_log.jsonl",
     )
     report = evaluate(engine, ROOT / "eval" / "queries.csv")
+    behavior = evaluate_behavior_cases(engine, ROOT / "eval" / "behavior_cases.csv")
     historic = historic_zero_result_recovery(engine, ROOT / "data" / "search_log.jsonl")
 
     print("Evaluation summary")
     print("------------------")
     for key, value in report["summary"].items():
         print(f"{key}: {value}")
+    print("\nManually reviewed intent cases")
+    print("-------------------------------")
+    print(f"cases: {behavior['cases']}")
+    print(f"pass_rate: {behavior['pass_rate']}")
+    print(f"all_passed: {behavior['all_passed']}")
     print("\nHistoric zero-result recovery")
     print("-----------------------------")
     for key, value in historic.items():
@@ -156,6 +199,7 @@ def main() -> None:
     details_path = ROOT / "eval" / "results_detail.csv"
     report["details"].to_csv(details_path, index=False)
     print(f"\nPer-query details written to {details_path}")
+    behavior["details"].to_csv(ROOT / "eval" / "behavior_results.csv", index=False)
 
 
 if __name__ == "__main__":

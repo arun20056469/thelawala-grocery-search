@@ -144,7 +144,7 @@ I checked the data before building the ranking logic. The important findings:
 | Zero stock | 163 inventory rows have `stock_qty = 0` | Returned after in-stock products, with restock ETA when known |
 | Duplicate product names | 38 normalised-name groups / 79 rows; mostly different pack sizes, some "(New)" duplicates | Results cap each base product name at 2 entries so duplicates cannot fill the top 10 |
 | Sponsored and browse log events | 108 sponsored events; 2,787 browse events | Sponsored events excluded from relevance; browse events only used for zero-result recovery |
-| Old search failed often | 42.3% of 6,578 logged searches returned zero results | Used as a real evaluation set (see section 10) |
+| Old search failed often | 42.3% of 6,578 logged searches returned zero results | Used to discover queries; recovery alone is not a relevance judgement |
 
 These findings are also why the app shows an explicit **In stock / Out of stock** label and a restock date instead of hiding unavailable products completely.
 
@@ -472,10 +472,10 @@ Open the local Streamlit URL shown in the terminal.
 
 ### Try the recorded browser demo
 
-The Playwright walkthrough covers 10 scenarios: generic search, hard budgets,
-local-language aliases, brand and typo matching, pack sizes, and unsupported or
-invalid products. It checks the visible first result and verifies every displayed
-price stays within its requested budget.
+The Playwright walkthrough covers 14 scenarios: generic search, hard budgets,
+local-language aliases, brands, typos, pack sizes, produce disambiguation, and
+unsupported or invalid products. It checks visible results and verifies budget
+limits.
 
 ```bash
 python -m pip install -r requirements-demo.txt
@@ -485,14 +485,17 @@ python -m streamlit run app.py
 python demo/record_demo.py
 ```
 
-The checked demo recording is at [`demo/video/thelawala-search-demo.webm`](demo/video/thelawala-search-demo.webm).
+The checked demo recording is available as [MP4](demo/video/thelawala-search-demo.mp4)
+and [WebM](demo/video/thelawala-search-demo.webm). It includes grocery searches,
+local aliases, typos, budget and pack-size queries, produce disambiguation, and
+unsupported or nonsense queries. The accuracy work and next-step gates are in
+[`ACCURACY_PLAN.md`](ACCURACY_PLAN.md).
 
 ### Free deployment
 
-This Streamlit app can be deployed on [Streamlit Community Cloud](https://share.streamlit.io/)
-from the public GitHub repository: create an app, select `app.py` on the `master`
-branch, and deploy. The app uses the included catalogue CSV files and requires
-no API secrets. Community Cloud may ask you to sign in and authorize GitHub.
+The app is live on [Streamlit Community Cloud](https://thelawala-grocery-search-udxck5zdygttboci5lujip.streamlit.app/).
+It deploys from `app.py` on the public `master` branch and uses the catalogue
+files in this repository; it needs no API secrets.
 
 > **Windows note:** if `streamlit run app.py` says the command is not recognised, Streamlit is installed for Python but its `Scripts` folder is not on PATH. `python -m streamlit run app.py` avoids that problem. To use the short command, add `%APPDATA%\Python\Python314\Scripts` to PATH.
 
@@ -651,22 +654,30 @@ A successful application run does not prove that results are relevant. I built a
 python eval/evaluate.py
 ```
 
-`eval/queries.csv` contains **57 hand-written queries** covering the assignment's query types. Relevance is **term-based**: a product is relevant when its name contains the expected product term. This is not a full human relevance judgement, but it catches regressions and gives a repeatable number.
+`eval/queries.csv` contains **64 hand-written queries**. The primary evaluation
+is **term-based**, so it is a repeatable regression signal rather than a human
+relevance judgement. Seven manually reviewed intent cases in
+`eval/behavior_cases.csv` cover product disambiguation and hard business rules.
 
 Current results:
 
 | Metric | Result |
 |---|---|
-| Precision@10 | **0.814** |
-| Recall@10 | **0.456** |
-| NDCG@10 | **0.835** |
-| Zero-result rate on the evaluation set | 0.105 (only the deliberately unsold/invalid queries) |
+| Precision@10 (term labels) | **0.818** |
+| Recall@10 (term labels) | **0.460** |
+| NDCG@10 (term labels) | **0.837** |
+| MRR@10 / Success@1 | **0.906 / 0.906** |
+| Zero-result rate on the evaluation set | **0.094** |
+| Manually reviewed behavior cases | **7 / 7 passed** |
 | Price constraints respected | Yes |
 | Stock labels valid | Yes |
 | SKU validity | Yes |
 | Historic zero-result query recovery | **552 / 600 distinct queries (92.0%)** |
 
-Recall is low because the dictionary can contain many products that match a broad term (for example `oil`). The more useful number for the business is the zero-result recovery: the old search failed 42.3% of the time, and 92% of the distinct previously-failed queries now return at least one result. The remaining ones are mostly products Thelawala does not sell (`fish`, `mutton`, `medicine`, `phone recharge`, `cake`, `cigarette`).
+The historic zero-result replay recovers 552 of 600 distinct queries (92%), but
+recovery only means a result exists; it does not prove that the result is
+relevant. See [`ACCURACY_PLAN.md`](ACCURACY_PLAN.md) for current limits and the
+next accuracy phases.
 
 Price correctness, stock accuracy and SKU validity are also checked directly against the source data.
 

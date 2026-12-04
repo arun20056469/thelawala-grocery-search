@@ -483,6 +483,7 @@ python -m playwright install chromium
 python -m streamlit run app.py
 # In a second terminal:
 python demo/record_demo.py
+python demo/convert_video.py
 ```
 
 The checked demo recording is available as [MP4](demo/video/thelawala-search-demo.mp4)
